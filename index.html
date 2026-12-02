@@ -119,8 +119,10 @@
   .go { width: 100%; margin-top: 6px; min-height: 48px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 700; }
   .go:hover { background: var(--accent-h); }
   .go:disabled { opacity: 0.6; cursor: default; }
-  .swap { display: block; margin: 16px auto 0; color: var(--muted); font-size: 13px; }
-  .swap:hover { color: var(--accent); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 24px; background: var(--bg); border-radius: 14px; }
+  .seg button { padding: 10px 0; border-radius: 11px; color: var(--muted); font-size: 14px; font-weight: 500; transition: background 0.15s, color 0.15s; }
+  .seg button:hover { color: var(--ink); }
+  .seg button.on { background: var(--accent); color: #fff; font-weight: 700; }
   .note { min-height: 20px; margin: 10px 2px 0; font-size: 13px; color: var(--accent-h); }
 
   .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 14px); transform: translateX(-50%); max-width: calc(100% - 28px); padding: 10px 16px; border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 13px; z-index: 5; }
@@ -131,13 +133,16 @@
 
 <div class="auth" id="auth" hidden>
   <form class="auth-card" id="authForm">
-    <h1>오늘의 할 일</h1>
+    <div class="seg" role="tablist" aria-label="로그인 또는 회원가입">
+      <button type="button" class="on" data-m="in" role="tab" aria-selected="true">로그인</button>
+      <button type="button" data-m="up" role="tab" aria-selected="false">회원가입</button>
+    </div>
+    <h1 id="authTitle">다시 만나서 반가워요</h1>
     <p id="authSub">로그인하면 폰과 컴퓨터에서 같은 기록을 볼 수 있어요.</p>
     <input class="field" id="email" type="email" placeholder="이메일" autocomplete="email" required />
     <input class="field" id="pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password" minlength="6" required />
     <button class="go" id="go" type="submit">로그인</button>
     <p class="note" id="authNote"></p>
-    <button class="swap" id="swap" type="button">계정이 없어요 · 가입하기</button>
   </form>
 </div>
 
@@ -216,12 +221,18 @@
   }
   function setMode(m) {
     mode = m;
-    $("#go").textContent = m === "in" ? "로그인" : "가입하기";
-    $("#swap").textContent = m === "in" ? "계정이 없어요 · 가입하기" : "이미 계정이 있어요 · 로그인";
-    $("#pw").autocomplete = m === "in" ? "current-password" : "new-password";
+    const up = m === "up";
+    $("#authTitle").textContent = up ? "새 계정 만들기" : "다시 만나서 반가워요";
+    $("#authSub").textContent = up ? "이메일과 비밀번호만 있으면 바로 시작할 수 있어요." : "로그인하면 폰과 컴퓨터에서 같은 기록을 볼 수 있어요.";
+    $("#go").textContent = up ? "가입하고 시작하기" : "로그인";
+    $("#pw").autocomplete = up ? "new-password" : "current-password";
+    document.querySelectorAll(".seg button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.m === m);
+      b.setAttribute("aria-selected", String(b.dataset.m === m));
+    });
     $("#authNote").textContent = "";
   }
-  $("#swap").onclick = () => setMode(mode === "in" ? "up" : "in");
+  document.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => setMode(b.dataset.m)));
   $("#authForm").onsubmit = async (e) => {
     e.preventDefault();
     const email = $("#email").value.trim(), password = $("#pw").value;
