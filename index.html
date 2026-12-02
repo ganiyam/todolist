@@ -196,7 +196,7 @@
   const pad = (n) => String(n).padStart(2, "0");
   const keyOf = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   const parse = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
-  const today = keyOf(new Date());
+  let today = keyOf(new Date());
   const WD = ["일", "월", "화", "수", "목", "금", "토"];
 
   let tasks = [], uid = null, sel = today, filter = "all", mode = "in";
@@ -265,6 +265,7 @@
     $("#auth").hidden = false;
   }
   async function enter(u) {
+    refreshToday();
     $("#who").textContent = u.email || "";
     $("#auth").hidden = true;
     $("#app").hidden = false;
@@ -328,7 +329,35 @@
     }
   }
 
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && uid) load(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    refreshToday();
+    if (uid) load();
+  });
+
+  function refreshToday() {
+    const now = new Date();
+    const current = keyOf(now);
+    if (current === today) return;
+
+    const wasOnToday = sel === today;
+    today = current;
+    if (wasOnToday) {
+      sel = today;
+      view = { y: now.getFullYear(), m: now.getMonth() };
+    }
+    if (!$("#app").hidden) render();
+  }
+
+  function scheduleDayRefresh() {
+    const now = new Date();
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    setTimeout(() => {
+      refreshToday();
+      scheduleDayRefresh();
+    }, nextMidnight.getTime() - now.getTime() + 50);
+  }
+  scheduleDayRefresh();
 
   /* ---------- 화면 ---------- */
   function renderCal() {
@@ -458,7 +487,12 @@
   };
   $("#prev").onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } renderCal(); };
   $("#next").onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } renderCal(); };
-  $("#goToday").onclick = () => { const n = new Date(); view = { y: n.getFullYear(), m: n.getMonth() }; sel = today; filter = "all"; render(); };
+  $("#goToday").onclick = () => {
+    refreshToday();
+    const d = parse(today);
+    view = { y: d.getFullYear(), m: d.getMonth() };
+    sel = today; filter = "all"; render();
+  };
 </script>
 </body>
 </html>
